@@ -1,0 +1,162 @@
+// GarmentLine - Prisma schema (MongoDB)
+// Relations are kept as plain string foreign keys (factoryId, lineId, ...)
+// so the same generic resource layer works for Prisma and the demo-memory store.
+// Every record carries factoryId for multi-tenant separation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Factory {
+  id        String   @id @map("_id")
+  name      String
+  location  String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id           String   @id @map("_id")
+  factoryId    String
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String // OWNER | MANAGER | SUPERVISOR | QC | HR | MERCHANDISER
+  lineId       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Buyer {
+  id        String   @id @map("_id")
+  factoryId String
+  name      String
+  country   String?
+  contact   String?
+  email     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Style {
+  id        String   @id @map("_id")
+  factoryId String
+  code      String
+  name      String
+  category  String?
+  smv       Float // Standard Minute Value
+  fabric    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id           String   @id @map("_id")
+  factoryId    String
+  orderNo      String
+  buyerId      String
+  styleId      String
+  lineId       String?
+  quantity     Int
+  unitPrice    Float?
+  currency     String?  @default("USD")
+  shipmentDate String // YYYY-MM-DD
+  startDate    String?
+  status       String   @default("RUNNING") // RUNNING | COMPLETED | SHIPPED | ON_HOLD
+  sizeBreakdown  String?
+  colorBreakdown String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Line {
+  id          String   @id @map("_id")
+  factoryId   String
+  name        String
+  workers     Int      @default(0)
+  machines    Int      @default(0)
+  supervisor  String?
+  currentStyleId String?
+  currentOrderId String?
+  status      String   @default("RUNNING")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Worker {
+  id          String   @id @map("_id")
+  factoryId   String
+  lineId      String?
+  name        String
+  designation String   @default("OPERATOR") // OPERATOR | HELPER | QC | SUPERVISOR | FINISHER
+  skillLevel  String?  @default("B") // A | B | C
+  phone       String?
+  joinedAt    String?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ProductionEntry {
+  id          String   @id @map("_id")
+  factoryId   String
+  lineId      String
+  orderId     String?
+  styleId     String?
+  date        String // YYYY-MM-DD
+  hour        Int // 8..17 working hour slot
+  producedQty Int
+  targetQty   Int      @default(0)
+  workers     Int      @default(0)
+  workingMinutes Int   @default(60)
+  enteredBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Attendance {
+  id            String   @id @map("_id")
+  factoryId     String
+  workerId      String
+  lineId        String?
+  date          String // YYYY-MM-DD
+  status        String   @default("PRESENT") // PRESENT | ABSENT | LATE | LEAVE
+  overtimeHours Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model DefectEntry {
+  id           String   @id @map("_id")
+  factoryId    String
+  lineId       String
+  orderId      String?
+  styleId      String?
+  date         String // YYYY-MM-DD
+  defectType   String // SKIP_STITCH | BROKEN_STITCH | MEASUREMENT | STAIN | HOLE | OTHER
+  defectQty    Int
+  checkedQty   Int      @default(0)
+  reworkQty    Int      @default(0)
+  reworkStatus String   @default("PENDING") // PENDING | IN_PROGRESS | DONE
+  inspector    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model DowntimeEntry {
+  id        String   @id @map("_id")
+  factoryId String
+  lineId    String
+  date      String // YYYY-MM-DD
+  reason    String // MACHINE_BREAKDOWN | NO_CUTTING_SUPPLY | POWER_CUT | STYLE_CHANGEOVER | NO_TRIM | OTHER
+  minutes   Int
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
