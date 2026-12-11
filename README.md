@@ -119,3 +119,5 @@ prisma/schema.prisma   MongoDB schema (provider = "mongodb")
 api/index.js      Vercel serverless entry (requires dist/app)
 vercel.json       Vercel build + rewrite config
 ```
+
+Live demo API: https://garmentline-server.vercel.app/api/health (demo-memory seed; set DATABASE_URL for persistent MongoDB)
